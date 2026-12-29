@@ -66,7 +66,8 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/Expiravo-Open.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Expiravo-Open.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Expiravo-Open.apk | tee "$RUNNER_TEMP/expiravo-signature.txt"
+          grep -Fqi "Signer #1 certificate SHA-256 digest: c3161feb5ee7e78d7bd0b87e1801b49306a92e1229c0c079349ac3b602fc52c7" "$RUNNER_TEMP/expiravo-signature.txt" || { echo "Unexpected signing certificate; refusing to release."; exit 1; }
           cd dist && sha256sum Expiravo-Open.apk > Expiravo-Open.apk.sha256
       - name: Archive signed APK
         uses: actions/upload-artifact@v4
