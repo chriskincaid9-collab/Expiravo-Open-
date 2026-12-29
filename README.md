@@ -20,6 +20,14 @@ An independent, open-source Android expiry-date diary for retail shops. No Floot
 
 Debug APKs are for testing. A fresh CI machine may generate a different debug signing key; upgrading another build may require export/restore and reinstall. For a permanent deployment, create and securely retain your own release keystore, configure release signing through GitHub secrets and distribute signed release APKs. Never commit a signing key or password. This project is not a Play Store update to the existing Floot app; it has a separate package and signing identity.
 
+## Signed releases (maintainers)
+
+The **Signed Android release** workflow is manually dispatched from the main branch after the repository's private Actions secret `EXPIRAVO_SIGNING_BUNDLE` is configured. This secret contains a JSON object with the base64 PKCS12 keystore (`keystore`) and its password (`password`); alias `expiravo`. Keep a secure, offline backup controlled by the owner. Never commit that secret or a keystore, and never paste it into an issue, discussion, action input or public file. The workflow uses the key only in a temporary runner directory, disables Gradle caching, verifies the APK signature, publishes a checksum and creates a GitHub Release. Increment `versionCode` and `versionName` for every new release before dispatching again.
+
+After the first successful signed release, the permanent download URL will be https://github.com/chriskincaid9-collab/Expiravo-Open-/releases/latest/download/Expiravo-Open.apk.
+
+**Migration from the previously distributed debug build:** Android will not update an APK signed by a different key. Export your offline diary through Settings and verify you have the backup file before uninstalling the debug version. Install the newly signed APK and restore into the empty offline diary. Any shared changes should be synchronised before switching. Once using the permanent signing key, future signed updates with increasing version codes preserve local records. The separate Floot app is unaffected.
+
 ## Build locally
 Install JDK 17, Android SDK platform 35 and build-tools 35.0.0, and Gradle 8.9. Set ANDROID_HOME or local.properties as usual. The CI workflow installs the same toolchain.
 
