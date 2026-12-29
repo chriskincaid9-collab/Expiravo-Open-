@@ -64,6 +64,7 @@ jobs:
           python3 -m unittest discover -s server -p 'test_*.py'
       - name: Verify signature and generate checksum
         run: |
+          set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/Expiravo-Open.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/Expiravo-Open.apk | tee "$RUNNER_TEMP/expiravo-signature.txt"
