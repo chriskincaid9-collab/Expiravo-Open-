@@ -1,6 +1,11 @@
 name: Signed Android release
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'app/build.gradle.kts'
 permissions:
   contents: read
 concurrency:
@@ -8,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[release]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,14 +55,22 @@ jobs:
           python3 - <<'PY'
           import base64, json, os, pathlib, subprocess, tempfile
           os.umask(0o077)
-          bundle=json.loads(os.environ.pop("EXPIRAVO_SIGNING_BUNDLE"))
-          password=bundle["password"]
-          key_b64=bundle["keystore"]
+          # Mobile text editors may wrap the copied secret onto multiple lines.
+          raw=os.environ.pop("EXPIRAVO_SIGNING_BUNDLE")
+          try:
+              bundle=json.loads("".join(c for c in raw if ord(c)>=32).strip().lstrip("\ufeff"))
+              password=bundle["password"]
+              key_b64="".join(bundle["keystore"].split())
+              key_bytes=base64.b64decode(key_b64, validate=True)
+              if not isinstance(password,str) or not password or not key_bytes:
+                  raise ValueError("Empty signing credential")
+          except (ValueError, KeyError, TypeError, AttributeError):
+              raise SystemExit("Signing bundle is malformed. Copy the complete private JSON file into the repository secret.") from None
           print("::add-mask::"+password, flush=True)
           print("::add-mask::"+key_b64, flush=True)
           with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as directory:
               key=pathlib.Path(directory)/"expiravo.p12"
-              key.write_bytes(base64.b64decode(key_b64, validate=True))
+              key.write_bytes(key_bytes)
               env=dict(os.environ, EXPIRAVO_KEYSTORE=str(key), EXPIRAVO_KEY_PASSWORD=password)
               subprocess.run(["gradle","--no-daemon","--no-build-cache","--no-configuration-cache",":app:testDebugUnitTest",":app:lintRelease",":app:assembleRelease"],env=env,check=True)
           PY
