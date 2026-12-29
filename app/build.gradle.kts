@@ -11,8 +11,25 @@ android {
         applicationId = "org.expiravo.open"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
+    }
+    val releaseKey = System.getenv("EXPIRAVO_KEYSTORE")
+    if (!releaseKey.isNullOrBlank()) {
+        signingConfigs {
+            create("production") {
+                storeFile = file(releaseKey)
+                storePassword = requireNotNull(System.getenv("EXPIRAVO_KEY_PASSWORD"))
+                keyAlias = "expiravo"
+                keyPassword = requireNotNull(System.getenv("EXPIRAVO_KEY_PASSWORD"))
+                storeType = "PKCS12"
+            }
+        }
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("production")
+            }
+        }
     }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
